@@ -154,6 +154,85 @@ describe("validateUrl", () => {
     );
   });
 
+  // --- SSRF bypass: IPv4 integer notation ---
+
+  it("should block IPv4 integer notation for 127.0.0.1 (2130706433)", () => {
+    // Node's URL parser normalizes integer IPs to dotted notation
+    expect(() => validateUrl("http://2130706433/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  it("should block IPv4 integer notation for 10.0.0.1 (167772161)", () => {
+    expect(() => validateUrl("http://167772161/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  // --- SSRF bypass: IPv4 hex notation ---
+
+  it("should block hex notation 0x7f.0x00.0x00.0x01 (127.0.0.1)", () => {
+    expect(() => validateUrl("http://0x7f.0x00.0x00.0x01/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  it("should block hex notation for 10.0.0.1", () => {
+    expect(() => validateUrl("http://0x0a.0x00.0x00.0x01/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  // --- SSRF bypass: IPv4 octal notation ---
+
+  it("should block octal notation 0177.0.0.01 (127.0.0.1)", () => {
+    expect(() => validateUrl("http://0177.0.0.01/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  it("should block octal notation for 10.0.0.1", () => {
+    expect(() => validateUrl("http://012.0.0.01/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  // --- SSRF bypass: IPv6 shorthand ---
+
+  it("should block IPv6 shorthand [0:0:0:0:0:0:0:1] (loopback)", () => {
+    expect(() => validateUrl("http://[0:0:0:0:0:0:0:1]/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  it("should block IPv6 private fc00::", () => {
+    expect(() => validateUrl("http://[fc00::1]/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  it("should block IPv6 private fd00::", () => {
+    expect(() => validateUrl("http://[fd12:3456::1]/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  it("should block IPv6 link-local fe80::", () => {
+    expect(() => validateUrl("http://[fe80::1]/")).toThrow(
+      "is not allowed"
+    );
+  });
+
+  // --- Public IPs should still be allowed ---
+
+  it("should allow public IPv4 8.8.8.8", () => {
+    expect(() => validateUrl("http://8.8.8.8/")).not.toThrow();
+  });
+
+  it("should allow public domain names", () => {
+    expect(() => validateUrl("https://feeds.example.com/rss")).not.toThrow();
+  });
+
   // --- Invalid URLs ---
 
   it("should throw on invalid URL string", () => {
